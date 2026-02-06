@@ -24,6 +24,7 @@ const ReviewItem: React.FC<{ label: string; value: string | number | undefined; 
 const RegistrationWizard: React.FC<RegistrationWizardProps> = ({ onSuccess, currentUserId, currentUserName, technicians }) => {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [compressing, setCompressing] = useState(false);
   const [packages, setPackages] = useState<InternetPackage[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [ktpPreview, setKtpPreview] = useState<string | null>(null);
@@ -60,6 +61,50 @@ const RegistrationWizard: React.FC<RegistrationWizardProps> = ({ onSuccess, curr
     if (!error && data) setPackages(data);
   };
 
+  /**
+   * Fungsi Kompresi Gambar: Mengubah file besar menjadi Base64 yang ringan
+   */
+  const compressImage = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = (event) => {
+        const img = new Image();
+        img.src = event.target?.result as string;
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 1280; // Resolusi cukup untuk KTP
+          const MAX_HEIGHT = 1280;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height) {
+            if (width > MAX_WIDTH) {
+              height *= MAX_WIDTH / width;
+              width = MAX_WIDTH;
+            }
+          } else {
+            if (height > MAX_HEIGHT) {
+              width *= MAX_HEIGHT / height;
+              height = MAX_HEIGHT;
+            }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx?.drawImage(img, 0, 0, width, height);
+
+          // Kompresi kualitas ke 0.7 (mengurangi size secara drastis tanpa pecah)
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+          resolve(dataUrl);
+        };
+        img.onerror = (err) => reject(err);
+      };
+      reader.onerror = (err) => reject(err);
+    });
+  };
+
   const getLocation = () => {
     setLocating(true);
     if (navigator.geolocation) {
@@ -88,7 +133,6 @@ const RegistrationWizard: React.FC<RegistrationWizardProps> = ({ onSuccess, curr
 
   const handleManualCoordChange = (value: string) => {
     setCoordInput(value);
-    // Parsing logic: split by comma, space, or semicolon
     const parts = value.split(/[,\s;]+/).filter(p => p.trim() !== '');
     if (parts.length >= 2) {
       const lat = parseFloat(parts[0]);
@@ -110,20 +154,21 @@ const RegistrationWizard: React.FC<RegistrationWizardProps> = ({ onSuccess, curr
     setStep(prev => Math.max(prev - 1, 1));
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 2 * 1024 * 1024) {
-        alert('Ukuran foto terlalu besar. Maksimal 2MB.');
-        return;
+      setCompressing(true);
+      try {
+        // Melakukan kompresi otomatis berapapun ukuran aslinya
+        const compressedBase64 = await compressImage(file);
+        setKtpPreview(compressedBase64);
+        setFormData({ ...formData, ktp_photo: compressedBase64 });
+      } catch (err) {
+        console.error("Compression error:", err);
+        alert("Gagal memproses gambar. Coba lagi.");
+      } finally {
+        setCompressing(false);
       }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const base64 = reader.result as string;
-        setKtpPreview(base64);
-        setFormData({ ...formData, ktp_photo: base64 });
-      };
-      reader.readAsDataURL(file);
     }
   };
 
@@ -273,8 +318,13 @@ const RegistrationWizard: React.FC<RegistrationWizardProps> = ({ onSuccess, curr
               <div className="grid grid-cols-1 gap-6">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Foto KTP Pelanggan</label>
-                  <div onClick={() => fileInputRef.current?.click()} className={`aspect-[16/9] sm:aspect-[16/6] rounded-xl border-2 border-dashed flex flex-col items-center justify-center cursor-pointer transition-all overflow-hidden ${ktpPreview ? 'border-teal-500 bg-teal-50' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'}`}>
-                    {ktpPreview ? (
+                  <div onClick={() => !compressing && fileInputRef.current?.click()} className={`aspect-[16/9] sm:aspect-[16/6] rounded-xl border-2 border-dashed flex flex-col items-center justify-center cursor-pointer transition-all overflow-hidden ${ktpPreview ? 'border-teal-500 bg-teal-50' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'}`}>
+                    {compressing ? (
+                      <div className="text-center">
+                         <div className="animate-spin h-8 w-8 border-4 border-teal-500 border-t-transparent rounded-full mx-auto mb-3"></div>
+                         <p className="font-black text-teal-600 text-[10px] uppercase tracking-widest">Memproses Foto...</p>
+                      </div>
+                    ) : ktpPreview ? (
                       <img src={ktpPreview} className="w-full h-full object-cover rounded-lg" />
                     ) : (
                       <div className="text-center">
@@ -383,7 +433,7 @@ const RegistrationWizard: React.FC<RegistrationWizardProps> = ({ onSuccess, curr
               </div>
               <div className="flex gap-3 pt-2">
                 <button onClick={prevStep} className="px-6 py-4 bg-slate-100 text-slate-600 rounded-xl font-black uppercase text-[10px]">Kembali</button>
-                <button disabled={!isStep2Valid} onClick={nextStep} className="flex-1 bg-slate-900 text-white py-4 rounded-xl font-black uppercase text-[10px] tracking-widest shadow-lg hover:bg-teal-600 disabled:opacity-20 transition-all">Lanjutkan</button>
+                <button disabled={!isStep2Valid || compressing} onClick={nextStep} className="flex-1 bg-slate-900 text-white py-4 rounded-xl font-black uppercase text-[10px] tracking-widest shadow-lg hover:bg-teal-600 disabled:opacity-20 transition-all">Lanjutkan</button>
               </div>
             </div>
           )}
@@ -438,7 +488,7 @@ const RegistrationWizard: React.FC<RegistrationWizardProps> = ({ onSuccess, curr
                 <p className="text-xs text-slate-500 font-medium italic">Pilih paket internet dan tugaskan tim instalasi.</p>
               </div>
 
-              {/* Package Selection - Optimized UI & Smaller Cards */}
+              {/* Package Selection */}
               <div className="space-y-3">
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Pilih Paket Internet</label>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-2 sm:gap-3">
@@ -470,7 +520,7 @@ const RegistrationWizard: React.FC<RegistrationWizardProps> = ({ onSuccess, curr
                 </div>
               </div>
 
-              {/* Technician Assignment - Dual Select with Black Font */}
+              {/* Technician Assignment */}
               <div className="pt-4 border-t border-slate-100 space-y-5">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="space-y-1.5">
@@ -523,7 +573,6 @@ const RegistrationWizard: React.FC<RegistrationWizardProps> = ({ onSuccess, curr
               </div>
               
               <div className="space-y-4">
-                {/* Bagian 1: Identitas Klien */}
                 <div className="bg-slate-50 rounded-xl p-5 border border-slate-200">
                   <div className="flex items-center space-x-2 mb-4">
                     <span className="text-teal-600 text-xs">👤</span>
@@ -549,7 +598,6 @@ const RegistrationWizard: React.FC<RegistrationWizardProps> = ({ onSuccess, curr
                   </div>
                 </div>
 
-                {/* Bagian 2: Lokasi & Alamat */}
                 <div className="bg-slate-50 rounded-xl p-5 border border-slate-200">
                   <div className="flex items-center space-x-2 mb-4">
                     <span className="text-teal-600 text-xs">📍</span>
@@ -576,7 +624,6 @@ const RegistrationWizard: React.FC<RegistrationWizardProps> = ({ onSuccess, curr
                   </div>
                 </div>
 
-                {/* Bagian 3: Layanan & Tim */}
                 <div className="bg-slate-900 rounded-xl p-5 text-white shadow-xl relative overflow-hidden">
                   <div className="absolute top-0 right-0 p-4 opacity-10 pointer-events-none">
                     <svg className="w-20 h-20" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
