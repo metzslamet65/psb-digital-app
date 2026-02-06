@@ -1,0 +1,8 @@
+{
+  "name": "PSB Internet - Digital Registration",
+  "description": "A high-performance web application for internet service providers to manage new customer registrations, technician assignments, and status tracking with automated WhatsApp notifications.",
+  "requestFramePermissions": [
+    "geolocation",
+    "camera"
+  ]
+}
