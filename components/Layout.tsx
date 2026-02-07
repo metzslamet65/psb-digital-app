@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { UserRole } from '../types';
 
 interface LayoutProps {
@@ -12,6 +12,47 @@ interface LayoutProps {
 }
 
 const Layout: React.FC<LayoutProps> = ({ children, userRole, userName, activeView, onViewChange, onLogout }) => {
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [showInstallBtn, setShowInstallBtn] = useState(false);
+
+  useEffect(() => {
+    // Deteksi jika sudah dalam mode standalone (PWA terinstal)
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone;
+    
+    if (isStandalone) {
+      setShowInstallBtn(false);
+      return;
+    }
+
+    const handleBeforeInstallPrompt = (e: any) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+      setShowInstallBtn(true);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    
+    window.addEventListener('appinstalled', () => {
+      setShowInstallBtn(false);
+      setDeferredPrompt(null);
+    });
+
+    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) return;
+    
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    
+    if (outcome === 'accepted') {
+      console.log('User accepted the install prompt');
+      setShowInstallBtn(false);
+    }
+    setDeferredPrompt(null);
+  };
+
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: (
       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
@@ -19,7 +60,10 @@ const Layout: React.FC<LayoutProps> = ({ children, userRole, userName, activeVie
     { id: 'register', label: 'Pendaftaran', icon: (
       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
     )},
-  ];
+  ].filter(item => {
+    if (item.id === 'register' && userRole === 'TECHNICIAN') return false;
+    return true;
+  });
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-slate-50 overflow-hidden h-screen">
@@ -73,6 +117,17 @@ const Layout: React.FC<LayoutProps> = ({ children, userRole, userName, activeVie
               </button>
             </div>
           )}
+
+          {showInstallBtn && (
+            <div className="mt-8 px-4">
+              <button 
+                onClick={handleInstallClick}
+                className="w-full bg-teal-500/10 border border-teal-500/30 text-teal-400 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-teal-500 hover:text-white transition-all animate-pulse"
+              >
+                Pasang Aplikasi
+              </button>
+            </div>
+          )}
         </nav>
 
         <div className="p-4 border-t border-slate-800 bg-slate-900/50">
@@ -95,7 +150,7 @@ const Layout: React.FC<LayoutProps> = ({ children, userRole, userName, activeVie
         </div>
       </aside>
 
-      {/* Mobile Nav - Top Sticky */}
+      {/* Mobile Nav */}
       <header className="md:hidden bg-slate-900 text-white px-4 py-3 flex justify-between items-center sticky top-0 z-50 shadow-xl border-b border-slate-800 shrink-0">
         <div className="flex items-center space-x-2">
           <div className="w-8 h-8 bg-teal-500 rounded-lg flex items-center justify-center text-white">
@@ -105,28 +160,32 @@ const Layout: React.FC<LayoutProps> = ({ children, userRole, userName, activeVie
         </div>
         
         <div className="flex items-center space-x-1">
-          <button 
-            onClick={() => onViewChange('dashboard')} 
-            className={`p-2.5 rounded-xl transition-all ${activeView === 'dashboard' ? 'bg-teal-600 text-white shadow-inner' : 'text-slate-400'}`}
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+          {showInstallBtn && (
+            <button 
+              onClick={handleInstallClick}
+              className="px-3 py-1.5 mr-1 bg-teal-600 text-[9px] font-black uppercase rounded-lg shadow-lg animate-bounce"
+            >
+              Install
+            </button>
+          )}
+          
+          <button onClick={() => onViewChange('dashboard')} className={`p-2.5 rounded-xl ${activeView === 'dashboard' ? 'bg-teal-600' : 'text-slate-400'}`}>
+             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
           </button>
-          <button 
-            onClick={() => onViewChange('register')} 
-            className={`p-2.5 rounded-xl transition-all ${activeView === 'register' ? 'bg-teal-600 text-white shadow-inner' : 'text-slate-400'}`}
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-          </button>
-          <button 
-            onClick={onLogout} 
-            className="p-2.5 text-rose-400 rounded-xl hover:bg-rose-400/10 transition-all"
-          >
+
+          {userRole !== 'TECHNICIAN' && (
+            <button onClick={() => onViewChange('register')} className={`p-2.5 rounded-xl ${activeView === 'register' ? 'bg-teal-600' : 'text-slate-400'}`}>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </button>
+          )}
+
+          <button onClick={onLogout} className="p-2.5 text-rose-400 rounded-xl">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
           </button>
         </div>
       </header>
 
-      {/* Main Content Area - Scrollable */}
+      {/* Main Content */}
       <main className="flex-1 overflow-y-auto relative bg-slate-50">
         <div className="w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-10 transition-all duration-300">
           {children}

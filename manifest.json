@@ -1,12 +1,14 @@
 
 {
-  "name": "PSB Digital ISP",
+  "id": "psb-digital-isp-v2",
+  "name": "PSB Internet - Registrasi Digital",
   "short_name": "PSB Digital",
   "description": "Sistem Pendaftaran dan Manajemen Pemasangan Internet Baru",
-  "start_url": "./",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f8fafc",
+  "background_color": "#0f172a",
   "theme_color": "#0f172a",
   "categories": ["business", "productivity"],
   "icons": [

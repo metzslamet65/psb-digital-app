@@ -9,10 +9,18 @@ import Login from './components/Login';
 import { UserProfile } from './types';
 import { supabase } from './lib/supabase';
 
+const SESSION_KEY = 'psb_digital_user_session';
+
 const App: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<'dashboard' | 'register' | 'admin' | 'settings'>('dashboard');
-  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
+  
+  // Inisialisasi state currentUser dari localStorage
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
+    const savedSession = localStorage.getItem(SESSION_KEY);
+    return savedSession ? JSON.parse(savedSession) : null;
+  });
+  
   const [users, setUsers] = useState<UserProfile[]>([]);
 
   useEffect(() => {
@@ -27,15 +35,24 @@ const App: React.FC = () => {
         throw new Error("Supabase client is not initialized correctly.");
       }
 
-      // Ambil data profil untuk daftar teknisi & marketing
+      // Ambil data profil untuk kebutuhan dropdown teknisi dll
       const { data: profiles, error: pError } = await supabase
         .from('profiles')
         .select('*');
       
       if (pError) {
-        console.warn('Could not fetch profiles from Supabase. Using local state if available.');
+        console.warn('Could not fetch profiles from Supabase.');
       } else if (profiles) {
         setUsers(profiles);
+        
+        // Opsional: Sinkronisasi data user yang sedang login dengan data terbaru dari server
+        if (currentUser) {
+          const updatedSelf = profiles.find(u => u.id === currentUser.id);
+          if (updatedSelf) {
+            setCurrentUser(updatedSelf);
+            localStorage.setItem(SESSION_KEY, JSON.stringify(updatedSelf));
+          }
+        }
       }
     } catch (err) {
       console.error('Fatal initialization error:', err);
@@ -46,15 +63,17 @@ const App: React.FC = () => {
 
   const handleLoginSuccess = (user: UserProfile) => {
     setCurrentUser(user);
+    localStorage.setItem(SESSION_KEY, JSON.stringify(user));
     setView('dashboard');
   };
 
   const handleLogout = () => {
     setCurrentUser(null);
+    localStorage.removeItem(SESSION_KEY);
     setView('dashboard');
   };
 
-  if (loading) return (
+  if (loading && !currentUser) return (
     <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-10">
       <div className="animate-spin rounded-full h-12 w-12 border-4 border-teal-500 border-t-transparent mb-4"></div>
       <p className="text-slate-400 font-bold text-xs uppercase tracking-[0.2em] animate-pulse">Menghubungkan ke Sistem PSB...</p>
@@ -70,6 +89,7 @@ const App: React.FC = () => {
       case 'dashboard':
         return <Dashboard currentUser={currentUser} />;
       case 'register':
+        if (currentUser.role === 'TECHNICIAN') return <Dashboard currentUser={currentUser} />;
         return (
           <RegistrationWizard 
             onSuccess={() => setView('dashboard')} 

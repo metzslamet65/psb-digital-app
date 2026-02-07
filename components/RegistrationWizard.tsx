@@ -87,7 +87,6 @@ const RegistrationWizard: React.FC<RegistrationWizardProps> = ({ onSuccess, curr
         img.src = event.target?.result as string;
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          // Meningkatkan limit ke 1600px untuk kejelasan teks KTP (NIK)
           const MAX_WIDTH = 1600;
           const MAX_HEIGHT = 1600;
           let width = img.width;
@@ -109,9 +108,6 @@ const RegistrationWizard: React.FC<RegistrationWizardProps> = ({ onSuccess, curr
           canvas.height = height;
           const ctx = canvas.getContext('2d');
           ctx?.drawImage(img, 0, 0, width, height);
-          
-          // Menggunakan kualitas 0.6 (High compression) 
-          // Hasil Base64 biasanya berkisar 300KB - 700KB (Sangat aman di bawah 2MB)
           const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.6);
           resolve(compressedDataUrl);
         };
@@ -272,10 +268,11 @@ const RegistrationWizard: React.FC<RegistrationWizardProps> = ({ onSuccess, curr
                   ) : (
                     <>
                       <svg className="w-12 h-12 text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                      <p className="font-black text-slate-400 text-[10px] uppercase tracking-widest">Klik / Tap Untuk Upload Foto KTP</p>
+                      <p className="font-black text-slate-400 text-[10px] uppercase tracking-widest text-center">Tap Untuk Buka Kamera <br/>& Ambil Foto KTP</p>
                     </>
                   )}
-                  <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileChange} />
+                  {/* capture="environment" memicu kamera belakang secara langsung pada mobile */}
+                  <input type="file" ref={fileInputRef} className="hidden" accept="image/*" capture="environment" onChange={handleFileChange} />
                 </div>
                 <p className="text-[8px] text-slate-400 italic text-center uppercase tracking-wider">Sistem akan otomatis mengompres foto di bawah 2MB agar hemat kuota.</p>
               </div>
