@@ -94,7 +94,6 @@ const UserManagement: React.FC<UserManagementProps> = ({ users, onUpdateUsers })
         phone: formData.phone,
       };
 
-      // Hanya sertakan password jika sedang menambah user atau mengganti password
       if (formData.password) {
         payload.password = formData.password;
       }
@@ -243,7 +242,7 @@ const UserManagement: React.FC<UserManagementProps> = ({ users, onUpdateUsers })
                 <input 
                   type="text" 
                   required 
-                  className="w-full px-6 py-4 bg-white border-2 border-slate-200 rounded-2xl focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 outline-none font-normal text-black shadow-sm transition-all" 
+                  className="w-full px-6 py-4 bg-white border-2 border-slate-200 rounded-2xl focus:border-teal-500 outline-none font-normal text-black shadow-sm transition-all" 
                   placeholder="Masukkan nama" 
                   value={formData.full_name} 
                   onChange={(e) => setFormData({...formData, full_name: e.target.value})} 
@@ -255,7 +254,7 @@ const UserManagement: React.FC<UserManagementProps> = ({ users, onUpdateUsers })
                 <input 
                   type="email" 
                   required 
-                  className="w-full px-6 py-4 bg-white border-2 border-slate-200 rounded-2xl focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 outline-none font-normal text-black shadow-sm transition-all" 
+                  className="w-full px-6 py-4 bg-white border-2 border-slate-200 rounded-2xl focus:border-teal-500 outline-none font-normal text-black shadow-sm transition-all" 
                   placeholder="user@isp.com" 
                   value={formData.email} 
                   onChange={(e) => setFormData({...formData, email: e.target.value})} 
@@ -269,7 +268,7 @@ const UserManagement: React.FC<UserManagementProps> = ({ users, onUpdateUsers })
                   <input 
                     type="tel" 
                     required 
-                    className="w-full pl-24 pr-6 py-4 bg-white border-2 border-slate-200 rounded-2xl focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 outline-none font-normal text-black shadow-sm transition-all" 
+                    className="w-full pl-24 pr-6 py-4 bg-white border-2 border-slate-200 rounded-2xl focus:border-teal-500 outline-none font-normal text-black shadow-sm transition-all" 
                     placeholder="812345678" 
                     value={formData.phone} 
                     onChange={(e) => setFormData({...formData, phone: e.target.value})} 
@@ -286,7 +285,7 @@ const UserManagement: React.FC<UserManagementProps> = ({ users, onUpdateUsers })
                   <input 
                     type="password" 
                     required={!editingUser}
-                    className="w-full pl-16 pr-6 py-4 bg-white border-2 border-slate-200 rounded-2xl focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 outline-none font-normal text-black shadow-sm transition-all" 
+                    className="w-full pl-16 pr-6 py-4 bg-white border-2 border-slate-200 rounded-2xl focus:border-teal-500 outline-none font-normal text-black shadow-sm transition-all" 
                     placeholder="••••••••" 
                     value={formData.password} 
                     onChange={(e) => setFormData({...formData, password: e.target.value})} 
@@ -299,7 +298,7 @@ const UserManagement: React.FC<UserManagementProps> = ({ users, onUpdateUsers })
                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Tingkat Akses</label>
                 <div className="relative">
                   <select 
-                    className="w-full px-6 py-4 bg-white border-2 border-slate-200 rounded-2xl focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 outline-none font-normal text-black shadow-sm appearance-none transition-all cursor-pointer" 
+                    className="w-full px-6 py-4 bg-white border-2 border-slate-200 rounded-2xl focus:border-teal-500 outline-none font-normal text-black shadow-sm appearance-none transition-all cursor-pointer" 
                     value={formData.role} 
                     onChange={(e) => setFormData({...formData, role: e.target.value as UserRole})}
                   >

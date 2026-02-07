@@ -14,3 +14,5 @@ root.render(
     <App />
   </React.StrictMode>
 );
+
+// PWA: Registrasi Service Worker dilakukan di index.html untuk kompatibilitas yang lebih luas
